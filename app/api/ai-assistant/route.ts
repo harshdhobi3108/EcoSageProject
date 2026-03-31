@@ -1,9 +1,6 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db";
 import Product from "@/models/Product";
-
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_GENAI_API_KEY!);
 
 const greetings = ["hi", "hello", "hey"];
 const farewells = ["bye", "goodbye", "see you"];
@@ -12,6 +9,7 @@ const gratitudePhrases = ["thank you", "thanks", "thank u", "thx", "appreciate",
 export async function POST(req: Request) {
   try {
     const { message } = (await req.json()) as { message: string };
+
     if (!message || message.trim() === "") {
       return NextResponse.json({
         content: "Please enter a message.",
@@ -23,6 +21,7 @@ export async function POST(req: Request) {
 
     const msgLower = message.trim().toLowerCase();
 
+    // Greetings / simple responses
     if (gratitudePhrases.some((phrase) => msgLower.includes(phrase))) {
       return NextResponse.json({
         content: "You’re very welcome! 😊 If you need help finding more eco-friendly products, just ask.",
@@ -52,29 +51,49 @@ export async function POST(req: Request) {
 
     await connectToDatabase();
 
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    // 🔥 OpenRouter AI Call
+    const aiResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${process.env.OPENROUTER_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "openai/gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: "You are an eco-friendly shopping assistant. Help users find sustainable products or provide useful info."
+          },
+          {
+            role: "user",
+            content: message
+          }
+        ]
+      }),
+    });
 
-    const classificationPrompt = `
-You are a smart assistant. Classify the user's intent into one of two categories:
-- If the user asks for product recommendations or shopping, respond with "PRODUCT".
-- If the user asks for information, explanation, or help, respond with "INFO".
+    const aiData = await aiResponse.json();
+    const aiText =
+      aiData?.choices?.[0]?.message?.content || "Sorry, I couldn't generate a response.";
 
-User message: "${message}"
-    `;
+    // 🔍 Detect if user wants products
+    const productIntentKeywords = ["buy", "recommend", "show", "find", "product", "eco", "sustainable"];
 
-    const classificationResult = await model.generateContent(classificationPrompt);
-    const classification = classificationResult.response.text().trim();
+    const isProductQuery = productIntentKeywords.some((word) =>
+      msgLower.includes(word)
+    );
 
-    if (classification === "INFO") {
-      const infoResponse = await model.generateContent(message);
+    if (!isProductQuery) {
       return NextResponse.json({
-        content: infoResponse.response.text().trim(),
+        content: aiText,
         products: [],
         suggestions: [],
         confidence: 1.0,
       });
     }
 
+    // 🔍 Extract keywords
     const trivialWords = ["want", "need", "show", "find", "give", "eco"];
     let extractedKeywords = msgLower
       .split(/\s+/)
@@ -137,45 +156,43 @@ User message: "${message}"
 
     if (matchedProducts.length === 0) {
       return NextResponse.json({
-        content: `Oops! 🌿 We couldn’t find any eco-friendly products for "${message}". But don’t worry — our catalog is growing every day! 💚`,
+        content: `Oops! 🌿 No eco-friendly products found for "${message}".`,
         products: [],
         suggestions: [
           "Try 'eco bag', 'reusable bottle', or 'bamboo toothbrush'.",
-          "Explore our categories: reusable bags, eco bottles, organic soaps.",
         ],
         confidence: 0.5,
       });
     }
 
-    // ✅ Fix: Add `id` explicitly and avoid sending `_id`
     const safeProducts = matchedProducts.map((p) => ({
-  id: p._id.toString(),
-  name: p.name,
-  description: p.description,
-  image: p.image,
-  price: p.price,
-  category: p.category,
-  ecoScore: p.ecoScore,
-  tags: p.tags,
-  brand: p.brand || "",
-  inStock: p.inStock ?? true,
-}));
-
+      id: p._id.toString(),
+      name: p.name,
+      description: p.description,
+      image: p.image,
+      price: p.price,
+      category: p.category,
+      ecoScore: p.ecoScore,
+      tags: p.tags,
+      brand: p.brand || "",
+      inStock: p.inStock ?? true,
+    }));
 
     return NextResponse.json({
-      content: "Here are some eco-friendly products based on your query:",
+      content: aiText,
       products: safeProducts,
       suggestions: [],
       confidence: 0.95,
     });
   } catch (error: any) {
-    console.error("❌ Full Error:", error);
+    console.error("❌ AI Error:", error);
+
     return NextResponse.json(
       {
         content: "Something went wrong while processing your request.",
         products: [],
         suggestions: [],
-        confidence: 0.0,
+        confidence: 0,
         error: error?.message || "Unknown error",
       },
       { status: 500 }
