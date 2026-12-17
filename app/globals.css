@@ -1,138 +1,120 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @import "leaflet/dist/leaflet.css";
 
-/* Global Reset */
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
 :root {
-  --foreground-rgb: 0, 0, 0;
-  --background-start-rgb: 214, 219, 220;
-  --background-end-rgb: 255, 255, 255;
-}
+  color-scheme: light;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --foreground-rgb: 255, 255, 255;
-    --background-start-rgb: 0, 0, 0;
-    --background-end-rgb: 0, 0, 0;
-  }
+  --background: 60 20% 97%;
+  --foreground: 140 12% 15%;
+
+  --card: 0 0% 100%;
+  --card-foreground: 140 12% 15%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 140 12% 15%;
+
+  --primary: 143 32% 23%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 95 20% 91%;
+  --secondary-foreground: 143 32% 23%;
+
+  --muted: 90 15% 93%;
+  --muted-foreground: 100 7% 44%;
+
+  --accent: 88 18% 85%;
+  --accent-foreground: 143 32% 23%;
+
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+
+  --border: 90 12% 87%;
+  --input: 90 12% 87%;
+  --ring: 143 32% 23%;
+
+  --radius: 0.85rem;
 }
 
 @layer base {
-  :root {
-    --background: 46 25% 98%;
-    --foreground: 0 0% 10%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 10%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 10%;
-    --primary: 86 56% 14%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 120 13% 56%;
-    --secondary-foreground: 0 0% 10%;
-    --muted: 120 25% 95%;
-    --muted-foreground: 0 0% 45%;
-    --accent: 32 71% 67%;
-    --accent-foreground: 0 0% 10%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 120 10% 88%;
-    --input: 120 10% 88%;
-    --ring: 86 56% 14%;
-    --chart-1: 86 56% 14%;
-    --chart-2: 120 13% 56%;
-    --chart-3: 32 71% 67%;
-    --chart-4: 120 25% 75%;
-    --chart-5: 86 40% 25%;
-    --radius: 0.75rem;
-  }
-
-  .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
-  }
-
-  /* Remove default spacing on html & body */
-  html,
-  body {
-    @apply m-0 p-0;
-  }
-
   * {
     @apply border-border;
   }
 
+  html {
+    scroll-behavior: smooth;
+    @apply m-0 p-0;
+  }
+
   body {
-    @apply bg-background text-foreground font-inter;
+    @apply m-0 bg-background p-0 text-foreground font-inter antialiased;
+    min-height: 100vh;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  ::selection {
+    background: #dce8d6;
+    color: #203b2b;
+  }
+
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  img {
+    max-width: 100%;
   }
 }
 
 @layer components {
   .chat-bubble {
-    @apply relative bg-white p-4 rounded-2xl rounded-bl-md shadow-lg;
+    @apply relative rounded-2xl rounded-bl-md border border-[#E8ECE4] bg-white p-4 shadow-sm;
   }
 
   .chat-bubble::before {
-    content: '';
-    @apply absolute -bottom-2 left-3 w-0 h-0;
+    content: "";
+    @apply absolute -bottom-2 left-3 h-0 w-0;
     border-left: 8px solid transparent;
     border-right: 8px solid transparent;
     border-top: 8px solid white;
   }
 
   .eco-badge {
-    @apply inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-forest-100 text-forest-700;
+    @apply inline-flex items-center rounded-full border border-[#DCE5D6] bg-[#EDF2E9] px-3 py-1.5 text-xs font-semibold text-[#426747];
   }
 
   .product-card {
-    @apply max-w-[280px] min-h-[400px] flex flex-col rounded-lg shadow-md border border-gray-200 overflow-hidden;
+    @apply flex min-h-[400px] max-w-[280px] flex-col overflow-hidden rounded-2xl border border-[#E5E8DF] bg-white shadow-sm transition-all duration-300;
   }
 
   .product-card:hover {
-    @apply shadow-lg;
+    @apply -translate-y-1 shadow-xl shadow-[#203B2B]/5;
   }
 
   .product-image-container {
-    @apply w-full h-48 flex justify-center items-center bg-gray-100 overflow-hidden rounded-t-lg;
+    @apply flex h-48 w-full items-center justify-center overflow-hidden rounded-t-2xl bg-[#F0F2EC];
   }
 
   .product-image {
-    @apply max-w-full max-h-full object-contain;
+    @apply max-h-full max-w-full object-contain;
   }
 
   .gradient-mesh {
-    background: linear-gradient(135deg, #8FBC8F 0%, #F4A460 50%, #2D5016 100%);
-    background-size: 400% 400%;
-    animation: gradientShift 15s ease infinite;
+    background: linear-gradient(135deg, #789174 0%, #B8C9AD 50%, #244632 100%);
+    background-size: 200% 200%;
   }
 
   .chat-messages-container {
@@ -143,7 +125,7 @@
   }
 
   .chat-messages-container::-webkit-scrollbar {
-    width: 8px;
+    width: 6px;
   }
 
   .chat-messages-container::-webkit-scrollbar-track {
@@ -151,53 +133,277 @@
   }
 
   .chat-messages-container::-webkit-scrollbar-thumb {
-    background-color: rgba(100, 100, 100, 0.4);
-    border-radius: 4px;
-    border: 2px solid transparent;
-    background-clip: content-box;
+    background-color: rgba(70, 95, 69, 0.25);
+    border-radius: 999px;
   }
-}
 
-@keyframes gradientShift {
-  0% {
-    background-position: 0% 50%;
+  /* EcoSage cart notification */
+
+  .eco-cart-toast {
+    position: relative;
+    width: min(370px, calc(100vw - 32px));
+    overflow: hidden;
+    border: 1px solid #e5e9df;
+    background: #fcfbf8;
+    color: #293f30;
+    padding: 19px;
+    box-shadow:
+      0 18px 55px rgba(30, 48, 34, 0.12),
+      0 3px 12px rgba(30, 48, 34, 0.05);
+    animation: eco-toast-enter 350ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
-  50% {
-    background-position: 100% 50%;
+
+  .eco-cart-toast__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
   }
-  100% {
-    background-position: 0% 50%;
+
+  .eco-cart-toast__status {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+
+  .eco-cart-toast__check {
+    display: flex;
+    width: 31px;
+    height: 31px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #d9e4d3;
+    border-radius: 50%;
+    background: #edf2e9;
+    color: #304b38;
+  }
+
+  .eco-cart-toast__eyebrow {
+    margin: 0 0 3px;
+    color: #84907e;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.13em;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+
+  .eco-cart-toast__title {
+    margin: 0;
+    color: #293f30;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  .eco-cart-toast__close {
+    display: flex;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    color: #92998e;
+    cursor: pointer;
+    transition:
+      background 180ms ease,
+      color 180ms ease;
+  }
+
+  .eco-cart-toast__close:hover {
+    background: #edf0e9;
+    color: #293f30;
+  }
+
+  .eco-cart-toast__product {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin-top: 17px;
+    padding: 15px 0;
+    border-top: 1px solid #e9ebe4;
+    border-bottom: 1px solid #e9ebe4;
+  }
+
+  .eco-cart-toast__image-wrap {
+    display: flex;
+    width: 66px;
+    height: 72px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #f0f1eb;
+  }
+
+  .eco-cart-toast__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .eco-cart-toast__details {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .eco-cart-toast__brand {
+    overflow: hidden;
+    margin: 0 0 5px;
+    color: #899383;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .eco-cart-toast__name {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 0;
+    color: #293f30;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .eco-cart-toast__price {
+    margin: 6px 0 0;
+    color: #586d53;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .eco-cart-toast__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 15px;
+  }
+
+  .eco-cart-toast__note {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #87917f;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  .eco-cart-toast__action {
+    display: inline-flex;
+    min-height: 36px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 13px;
+    background: #293f30;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.045em;
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: background 180ms ease;
+  }
+
+  .eco-cart-toast__action:hover {
+    background: #1b3022;
   }
 }
 
 @keyframes bounce-subtle {
-  0%, 100% {
-    transform: translateY(0px);
+  0%,
+  100% {
+    transform: translateY(0);
   }
+
   50% {
-    transform: translateY(-2px);
+    transform: translateY(-3px);
   }
 }
 
 .animate-bounce-subtle {
-  animation: bounce-subtle 2s ease-in-out infinite;
-}
-
-/* Optional: Hide Next.js dev overlay */
-body > nextjs-portal {
-  display: none;
+  animation: bounce-subtle 2.5s ease-in-out infinite;
 }
 
 @keyframes fadeInUp {
   from {
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(16px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
   }
 }
+
 .animate-fadeInUp {
-  animation: fadeInUp 0.5s ease-out;
+  animation: fadeInUp 0.5s ease-out both;
+}
+
+@keyframes eco-toast-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 8px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Keep the Next.js development indicator out of the application layout. */
+body > nextjs-portal {
+  display: none;
+}
+
+/* Responsive refinements */
+
+@media (max-width: 640px) {
+  .chat-messages-container {
+    max-height: 20rem;
+  }
+
+  .eco-cart-toast {
+    width: min(370px, calc(100vw - 24px));
+    padding: 16px;
+  }
+
+  .eco-cart-toast__title {
+    font-size: 16px;
+  }
+
+  .eco-cart-toast__image-wrap {
+    width: 60px;
+    height: 66px;
+  }
+
+  .eco-cart-toast__note {
+    font-size: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

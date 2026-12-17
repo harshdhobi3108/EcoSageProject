@@ -1,19 +1,31 @@
+
 {
   "name": "ecosage-backend",
   "version": "1.0.0",
-  "main": "index.js",
+  "description": "EcoSage ecommerce backend API with Clerk authentication, MongoDB and Razorpay payments",
+  "main": "app.js",
   "scripts": {
+    "start": "node app.js",
+    "dev": "node --watch app.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": [],
+  "keywords": [
+    "ecosage",
+    "ecommerce",
+    "express",
+    "mongodb",
+    "razorpay",
+    "clerk"
+  ],
   "author": "",
   "license": "ISC",
-  "description": "",
   "dependencies": {
+    "@clerk/backend": "^3.39.1",
     "body-parser": "^2.2.0",
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",
     "express": "^5.1.0",
+    "mongoose": "^9.13.6",
     "razorpay": "^2.9.6"
   }
 }

@@ -1,3 +1,4 @@
+
 "use client";
 
 export interface CartItem {
@@ -15,106 +16,145 @@ export interface Cart {
   totalQuantity: number;
 }
 
+const EMPTY_CART: Cart = {
+  items: [],
+  total: 0,
+  itemCount: 0,
+  totalQuantity: 0,
+};
+
+function calculateCart(items: CartItem[]): Cart {
+  return {
+    items,
+    total: items.reduce(
+      (sum, item) => sum + item.price * item.quantity,
+      0
+    ),
+    itemCount: items.length,
+    totalQuantity: items.reduce(
+      (sum, item) => sum + item.quantity,
+      0
+    ),
+  };
+}
+
 export function getCart(): Cart {
-  if (typeof window === "undefined") {
-    return { items: [], total: 0, itemCount: 0, totalQuantity: 0 };
-  }
+  if (typeof window === "undefined") return EMPTY_CART;
 
   try {
-    const cartData = localStorage.getItem("ecosage-cart");
-    if (cartData) {
-      const cart = JSON.parse(cartData);
+    const raw = localStorage.getItem("ecosage-cart");
+    if (!raw) return EMPTY_CART;
 
-      // ✅ Validate items structure
-      if (!Array.isArray(cart.items)) throw new Error("Invalid cart data");
+    const parsed = JSON.parse(raw);
 
-      const itemCount = cart.items.length;
-      const totalQuantity = cart.items.reduce(
-        (sum: number, item: CartItem) => sum + item.quantity,
-        0
-      );
+    const rawItems = Array.isArray(parsed)
+      ? parsed
+      : Array.isArray(parsed?.items)
+        ? parsed.items
+        : [];
 
-      return {
-        ...cart,
-        itemCount,
-        totalQuantity,
-      };
-    }
+    // Support both previous formats: productId and id.
+    const items: CartItem[] = rawItems
+      .filter((item: any) => item && typeof item === "object")
+      .map((item: any) => ({
+        productId: String(item.productId ?? item.id ?? ""),
+        name: String(item.name ?? ""),
+        price: Number(item.price) || 0,
+        image: String(item.image ?? ""),
+        quantity: Math.max(1, Number(item.quantity) || 1),
+      }))
+      .filter((item: CartItem) => item.productId);
+
+    return calculateCart(items);
   } catch (error) {
     console.error("Error reading cart:", error);
+    return EMPTY_CART;
   }
-
-  return { items: [], total: 0, itemCount: 0, totalQuantity: 0 };
 }
 
 export function saveCart(cart: Cart): void {
   if (typeof window === "undefined") return;
 
   try {
-    const validCart = {
-      items: Array.isArray(cart.items) ? cart.items : [],
-      total: cart.total || 0,
-      itemCount: cart.itemCount || 0,
-      totalQuantity: cart.totalQuantity || 0,
-    };
-    localStorage.setItem("ecosage-cart", JSON.stringify(validCart));
-  } catch (err) {
-    console.error("Failed to save cart:", err);
+    const normalized = calculateCart(
+      Array.isArray(cart.items) ? cart.items : []
+    );
+
+    localStorage.setItem("ecosage-cart", JSON.stringify(normalized));
+    window.dispatchEvent(new Event("cart-updated"));
+  } catch (error) {
+    console.error("Failed to save cart:", error);
   }
 }
 
-export function addToCart(productId: string, name: string, price: number, image: string): Cart {
+export function addToCart(
+  productId: string,
+  name: string,
+  price: number,
+  image: string,
+  quantity = 1
+): Cart {
   const cart = getCart();
-  const existingItem = cart.items.find(item => item.productId === productId);
+  const safeQuantity = Math.max(1, Math.floor(quantity));
 
-  if (existingItem) {
-    existingItem.quantity += 1;
-  } else {
-    cart.items.push({ productId, name, price, image, quantity: 1 });
-  }
+  const existing = cart.items.find(
+    (item) => item.productId === productId
+  );
 
-  cart.total = cart.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  cart.itemCount = cart.items.length;
-  cart.totalQuantity = cart.items.reduce((sum, item) => sum + item.quantity, 0);
+  const items = existing
+    ? cart.items.map((item) =>
+        item.productId === productId
+          ? { ...item, quantity: item.quantity + safeQuantity }
+          : item
+      )
+    : [
+        ...cart.items,
+        {
+          productId,
+          name,
+          price,
+          image,
+          quantity: safeQuantity,
+        },
+      ];
 
-  saveCart(cart);
-  return cart;
+  const updatedCart = calculateCart(items);
+  saveCart(updatedCart);
+
+  return updatedCart;
 }
 
 export function removeFromCart(productId: string): Cart {
   const cart = getCart();
-  cart.items = cart.items.filter(item => item.productId !== productId);
+  const updatedCart = calculateCart(
+    cart.items.filter((item) => item.productId !== productId)
+  );
 
-  cart.total = cart.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  cart.itemCount = cart.items.length;
-  cart.totalQuantity = cart.items.reduce((sum, item) => sum + item.quantity, 0);
-
-  saveCart(cart);
-  return cart;
+  saveCart(updatedCart);
+  return updatedCart;
 }
 
-export function updateQuantity(productId: string, quantity: number): Cart {
+export function updateQuantity(
+  productId: string,
+  quantity: number
+): Cart {
+  if (quantity <= 0) return removeFromCart(productId);
+
   const cart = getCart();
-  const item = cart.items.find(i => i.productId === productId);
 
-  if (item) {
-    if (quantity <= 0) {
-      return removeFromCart(productId);
-    } else {
-      item.quantity = quantity;
-    }
-  }
+  const updatedCart = calculateCart(
+    cart.items.map((item) =>
+      item.productId === productId
+        ? { ...item, quantity: Math.floor(quantity) }
+        : item
+    )
+  );
 
-  cart.total = cart.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  cart.itemCount = cart.items.length;
-  cart.totalQuantity = cart.items.reduce((sum, item) => sum + item.quantity, 0);
-
-  saveCart(cart);
-  return cart;
+  saveCart(updatedCart);
+  return updatedCart;
 }
 
 export function clearCart(): Cart {
-  const emptyCart = { items: [], total: 0, itemCount: 0, totalQuantity: 0 };
-  saveCart(emptyCart);
-  return emptyCart;
+  saveCart(EMPTY_CART);
+  return EMPTY_CART;
 }

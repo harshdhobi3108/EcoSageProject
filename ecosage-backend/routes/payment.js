@@ -1,27 +1,497 @@
+﻿
 const express = require("express");
+const crypto = require("crypto");
+const mongoose = require("mongoose");
 const Razorpay = require("razorpay");
+
+const Customer = require("../models/Customer");
+const Order = require("../models/Order");
+const Product = require("../models/Product");
+const requireAuth = require("../middleware/auth");
+
 const router = express.Router();
-require("dotenv").config();
+
+/* =========================================================
+   RAZORPAY CONFIGURATION
+========================================================= */
+
+const keyId = process.env.RAZORPAY_KEY_ID?.trim();
+const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
+
+if (!keyId || !keySecret) {
+  throw new Error(
+    "Razorpay configuration error: RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET is missing."
+  );
+}
+
+if (!["rzp_test_", "rzp_live_"].some(prefix => keyId.startsWith(prefix))) {
+  throw new Error("Invalid Razorpay Key ID format.");
+}
 
 const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET,
+  key_id: keyId,
+  key_secret: keySecret
 });
+
+/* =========================================================
+   CONFIGURATION
+========================================================= */
+
+const PROMO_CODES = {
+  ECO10: 0.10,
+  SAVE15: 0.15,
+  GREEN20: 0.20
+};
+
+const roundMoney = value =>
+  Math.round((value + Number.EPSILON) * 100) / 100;
+
+const getRazorpayError = error => ({
+  message: error.message,
+  statusCode: error.statusCode,
+  code: error.error?.code,
+  description: error.error?.description
+});
+
+/* =========================================================
+   SNAPSHOT HELPERS
+========================================================= */
+
+const createSustainabilitySnapshot = product => {
+  const sustainability = product.sustainability || {};
+
+  const ecoScore =
+    typeof product.ecoScore === "number" &&
+    Number.isFinite(product.ecoScore) &&
+    product.ecoScore >= 0 &&
+    product.ecoScore <= 100
+      ? product.ecoScore
+      : null;
+
+  return {
+    ecoScore,
+
+    materials: (sustainability.materials || []).map(material => ({
+      name: material.name || "",
+      description: material.description || "",
+      verified: material.verified === true
+    })),
+
+    packaging: {
+      type: sustainability.packaging?.type || "",
+      recyclable: sustainability.packaging?.recyclable === true,
+      reusable: sustainability.packaging?.reusable === true,
+      description: sustainability.packaging?.description || "",
+      verified: sustainability.packaging?.verified === true
+    },
+
+    certifications: (
+      sustainability.certifications || []
+    ).map(certification => ({
+      name: certification.name || "",
+      issuer: certification.issuer || "",
+      verified: certification.verified === true
+    }))
+  };
+};
+
+router.use(requireAuth);
+
+/* =========================================================
+   CREATE PAYMENT ORDER
+========================================================= */
 
 router.post("/create-order", async (req, res) => {
   try {
-    const { amount } = req.body;
-    const options = {
-      amount: amount * 100, // Razorpay uses paise
-      currency: "INR",
-      receipt: "ecosage_rcpt_id_" + Math.random().toString(36).substring(7),
-    };
+    const {
+      items,
+      addressId,
+      promoCode = ""
+    } = req.body;
 
-    const order = await razorpay.orders.create(options);
-    res.json(order);
-  } catch (err) {
-    console.error("Order creation failed", err);
-    res.status(500).send("Server Error");
+    if (
+      !Array.isArray(items) ||
+      items.length === 0 ||
+      items.length > 50
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or empty cart."
+      });
+    }
+
+    if (!mongoose.isValidObjectId(addressId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select a valid delivery address."
+      });
+    }
+
+    const customer = await Customer.findOne({
+      clerkUserId: req.auth.userId
+    });
+
+    if (!customer) {
+      return res.status(404).json({
+        success: false,
+        message: "Customer profile not found. Please complete your profile."
+      });
+    }
+
+    const address = customer.addresses.id(addressId);
+
+    if (!address) {
+      return res.status(400).json({
+        success: false,
+        message: "Selected delivery address was not found."
+      });
+    }
+
+    /* Validate quantities */
+
+    const quantities = new Map();
+
+    for (const item of items) {
+      const productId = String(item.productId || item.id || "");
+      const quantity = Number(item.quantity);
+
+      if (
+        !mongoose.isValidObjectId(productId) ||
+        !Number.isInteger(quantity) ||
+        quantity < 1 ||
+        quantity > 100
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid product or quantity in your cart."
+        });
+      }
+
+      quantities.set(
+        productId,
+        (quantities.get(productId) || 0) + quantity
+      );
+
+      if (quantities.get(productId) > 100) {
+        return res.status(400).json({
+          success: false,
+          message: "Maximum quantity per product is 100."
+        });
+      }
+    }
+
+    /* Fetch trusted product data */
+
+    const productIds = [...quantities.keys()];
+
+    const products = await Product.find({
+      _id: { $in: productIds },
+      inStock: true
+    }).select(
+      "name price image inStock ecoScore sustainability"
+    );
+
+    if (products.length !== productIds.length) {
+      return res.status(400).json({
+        success: false,
+        message: "One or more products are unavailable or out of stock."
+      });
+    }
+
+    /* Build order item snapshots */
+
+    const orderItems = products.map(product => {
+      const price = Number(product.price);
+
+      if (!Number.isFinite(price) || price <= 0) {
+        throw new Error(
+          `Invalid database price for product ${product._id}`
+        );
+      }
+
+      return {
+        productId: product._id,
+        name: product.name || "EcoSage Product",
+        image: product.image || "",
+        price,
+        quantity: quantities.get(String(product._id)),
+        sustainability: createSustainabilitySnapshot(product)
+      };
+    });
+
+    /* Calculate totals */
+
+    const subtotal = roundMoney(
+      orderItems.reduce(
+        (sum, item) => sum + item.price * item.quantity,
+        0
+      )
+    );
+
+    const shipping = subtotal > 50 ? 0 : 5.99;
+
+    const normalizedCode = String(promoCode)
+      .trim()
+      .toUpperCase();
+
+    if (normalizedCode && !PROMO_CODES[normalizedCode]) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid promo code."
+      });
+    }
+
+    const discountRate = PROMO_CODES[normalizedCode] || 0;
+    const discount = roundMoney(subtotal * discountRate);
+
+    const total = roundMoney(
+      subtotal + shipping - discount
+    );
+
+    if (!Number.isFinite(total) || total <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid order total."
+      });
+    }
+
+    const amountInPaise = Math.round(total * 100);
+
+    /* Create Razorpay order */
+
+    let razorpayOrder;
+
+    try {
+      razorpayOrder = await razorpay.orders.create({
+        amount: amountInPaise,
+        currency: "INR",
+        receipt: `eco_${crypto.randomUUID()}`,
+        notes: {
+          clerkUserId: req.auth.userId
+        }
+      });
+    } catch (error) {
+      console.error(
+        "RAZORPAY ORDER CREATION FAILED:",
+        getRazorpayError(error)
+      );
+
+      return res.status(502).json({
+        success: false,
+        message:
+          error.error?.description ||
+          "Razorpay could not create the payment order."
+      });
+    }
+
+    /* Save pending order */
+
+    let order;
+
+    try {
+      order = await Order.create({
+        clerkUserId: req.auth.userId,
+        razorpayOrderId: razorpayOrder.id,
+        items: orderItems,
+
+        address: {
+          fullName: address.fullName,
+          phone: address.phone,
+          addressLine1: address.addressLine1,
+          addressLine2: address.addressLine2,
+          landmark: address.landmark,
+          city: address.city,
+          state: address.state,
+          postalCode: address.postalCode,
+          country: address.country,
+          type: address.type
+        },
+
+        subtotal,
+        shipping,
+        discount,
+        promoCode: normalizedCode,
+        total,
+        currency: "INR",
+        paymentStatus: "pending",
+        orderStatus: "pending"
+      });
+    } catch (error) {
+      console.error("MongoDB order save failed:", error);
+
+      return res.status(500).json({
+        success: false,
+        message:
+          "Payment order was created, but saving your order failed. Please contact support before retrying."
+      });
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: "Payment order created successfully.",
+      orderId: order._id,
+      razorpayOrderId: razorpayOrder.id,
+      amount: razorpayOrder.amount,
+      currency: razorpayOrder.currency,
+      keyId,
+
+      summary: {
+        subtotal,
+        shipping,
+        discount,
+        total
+      }
+    });
+  } catch (error) {
+    console.error(
+      "CREATE ORDER ERROR:",
+      getRazorpayError(error)
+    );
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to create your order. Please try again."
+    });
+  }
+});
+
+/* =========================================================
+   VERIFY PAYMENT
+========================================================= */
+
+router.post("/verify-payment", async (req, res) => {
+  try {
+    const {
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature
+    } = req.body;
+
+    if (
+      typeof razorpay_order_id !== "string" ||
+      typeof razorpay_payment_id !== "string" ||
+      typeof razorpay_signature !== "string"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Payment verification details are incomplete."
+      });
+    }
+
+    const order = await Order.findOne({
+      razorpayOrderId: razorpay_order_id,
+      clerkUserId: req.auth.userId
+    });
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: "Order not found."
+      });
+    }
+
+    if (order.paymentStatus === "paid") {
+      if (order.razorpayPaymentId !== razorpay_payment_id) {
+        return res.status(409).json({
+          success: false,
+          message: "This order has already been paid using another payment."
+        });
+      }
+
+      return res.json({
+        success: true,
+        message: "Payment already verified.",
+        order
+      });
+    }
+
+    /* Verify signature */
+
+    const expectedSignature = crypto
+      .createHmac("sha256", keySecret)
+      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+      .digest();
+
+    if (!/^[a-fA-F0-9]{64}$/.test(razorpay_signature)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid payment signature format."
+      });
+    }
+
+    const receivedSignature = Buffer.from(
+      razorpay_signature,
+      "hex"
+    );
+
+    if (
+      receivedSignature.length !== expectedSignature.length ||
+      !crypto.timingSafeEqual(
+        expectedSignature,
+        receivedSignature
+      )
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Payment signature verification failed."
+      });
+    }
+
+    /* Verify payment directly with Razorpay */
+
+    let payment;
+
+    try {
+      payment = await razorpay.payments.fetch(
+        razorpay_payment_id
+      );
+    } catch (error) {
+      console.error(
+        "RAZORPAY PAYMENT FETCH FAILED:",
+        getRazorpayError(error)
+      );
+
+      return res.status(502).json({
+        success: false,
+        message: "Unable to confirm payment with Razorpay."
+      });
+    }
+
+    if (
+      payment.order_id !== razorpay_order_id ||
+      payment.status !== "captured" ||
+      payment.amount !== Math.round(order.total * 100) ||
+      payment.currency !== order.currency
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Payment details do not match this order."
+      });
+    }
+
+    /* Update payment status */
+
+    order.razorpayPaymentId = razorpay_payment_id;
+    order.paymentStatus = "paid";
+    order.orderStatus = "confirmed";
+
+    await order.save();
+
+    return res.json({
+      success: true,
+      message: "Payment verified successfully.",
+      order
+    });
+  } catch (error) {
+    console.error(
+      "PAYMENT VERIFICATION ERROR:",
+      getRazorpayError(error)
+    );
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to verify your payment."
+    });
   }
 });
 

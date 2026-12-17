@@ -1,228 +1,343 @@
+
 "use client";
 
-import Typewriter from "typewriter-effect";
 import { useState } from "react";
+import Link from "next/link";
 import { AIAssistant } from "@/components/ai-assistant";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUpRight,
   Sparkles,
-  MessageCircle,
-  Zap,
   ShoppingBag,
-  Search,
-  Heart,
+  Recycle,
+  Compass,
+  MessageCircle,
 } from "lucide-react";
 
-export default function AIAssistantPage() {
-  const [selectedQuery, setSelectedQuery] = useState<string>("");
+const sampleQueries = [
+  {
+    number: "01",
+    category: "Everyday essentials",
+    title: "Help me make my kitchen more sustainable",
+    description:
+      "Discover thoughtful alternatives for everyday kitchen essentials.",
+    icon: ShoppingBag,
+    query: "I need eco-friendly products for my kitchen",
+  },
+  {
+    number: "02",
+    category: "Smarter alternatives",
+    title: "What can I use instead of plastic bags?",
+    description:
+      "Explore reusable alternatives for shopping and everyday storage.",
+    icon: Recycle,
+    query: "Show me reusable alternatives to plastic bags",
+  },
+  {
+    number: "03",
+    category: "Personal discovery",
+    title: "Find a sustainable water bottle for hiking",
+    description:
+      "Discover durable drinkware suited to your outdoor lifestyle.",
+    icon: Compass,
+    query: "What's the most sustainable water bottle for hiking?",
+  },
+];
 
-  const sampleQueries = [
-    {
-      icon: ShoppingBag,
-      query: "I need eco-friendly products for my kitchen",
-      description: "Get recommendations for sustainable kitchen essentials",
-    },
-    {
-      icon: Search,
-      query: "Show me reusable alternatives to plastic bags",
-      description: "Find plastic-free bag options for shopping and storage",
-    },
-    {
-      icon: Heart,
-      query: "What's the most sustainable water bottle for hiking?",
-      description: "Discover durable, eco-friendly drinkware for outdoor activities",
-    },
-  ];
+const steps = [
+  {
+    number: "01",
+    title: "Tell us what you need",
+    description:
+      "Describe your preferences, lifestyle or the product you're looking for.",
+  },
+  {
+    number: "02",
+    title: "Explore thoughtful options",
+    description:
+      "Let the assistant help you discover relevant products and alternatives.",
+  },
+  {
+    number: "03",
+    title: "Choose what works for you",
+    description:
+      "Review your options and make a choice that fits your everyday needs.",
+  },
+];
+
+export default function AIAssistantPage() {
+  const [selectedQuery, setSelectedQuery] = useState("");
+
+  const handleSampleQuery = (query: string) => {
+    setSelectedQuery(query);
+
+    document.getElementById("ai-workspace")?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  };
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Hero Section */}
-      <section className="relative py-16 bg-gradient-to-br from-forest-50 via-sage-50 to-sandy-50">
-        <div className="absolute inset-0 bg-organic-pattern opacity-20"></div>
-        <div className="relative container mx-auto px-4">
-          <div className="text-center space-y-6 mb-12">
-            <Badge className="eco-badge">
-              <Sparkles className="h-4 w-4 mr-2" />
-              AI-Powered Shopping
-            </Badge>
-            <h1 className="text-4xl lg:text-5xl font-bold text-forest-600">
-              Your Personal
-              <span className="gradient-mesh bg-clip-text text-transparent block">
-                <Typewriter
-                  options={{
-                    loop: true,
-                    delay: 50,
-                    deleteSpeed: 30,
-                    cursor: "",
-                  }}
-                  onInit={(typewriter) => {
-                    typewriter
-                      .typeString("Sustainability Assistant")
-                      .pauseFor(1500)
-                      .deleteAll()
-                      .start();
-                  }}
-                />
-              </span>
-            </h1>
+    <main className="overflow-hidden bg-[#FAF9F6] text-[#293D31]">
 
-            <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
-              Simply describe what you need, and our AI will recommend the
-              perfect sustainable products. No more endless browsing – just
-              smart, personalized recommendations tailored to your
-              eco-conscious lifestyle.
-            </p>
-          </div>
+      {/* HERO */}
+      <section className="relative overflow-hidden bg-[#253D30]">
+        <div className="pointer-events-none absolute -right-32 -top-48 h-[600px] w-[600px] rounded-full border border-white/[0.07]" />
+        <div className="pointer-events-none absolute -right-12 -top-28 h-[420px] w-[420px] rounded-full border border-white/[0.07]" />
+        <div className="pointer-events-none absolute -bottom-48 -left-32 h-[500px] w-[500px] rounded-full border border-white/[0.06]" />
 
-          {/* Features Grid */}
-          <div className="grid md:grid-cols-3 gap-6 mb-12">
-            {[
-              {
-                icon: MessageCircle,
-                title: "Natural Conversation",
-                description: "Chat naturally about your needs and preferences",
-              },
-              {
-                icon: Zap,
-                title: "Instant Recommendations",
-                description: "Get curated product suggestions in seconds",
-              },
-              {
-                icon: Heart,
-                title: "Personalized Results",
-                description: "Recommendations match your lifestyle and values",
-              },
-            ].map((feature, i) => (
-              <Card
-                key={i}
-                className="bg-white/80 backdrop-blur border-0 shadow-sm"
+        <div className="relative mx-auto max-w-[1440px] px-6 pb-24 pt-24 sm:px-10 sm:pb-32 lg:px-20 lg:pt-32">
+          <div className="grid items-end gap-14 lg:grid-cols-[1.3fr_0.7fr]">
+            <div>
+              <div className="mb-9 flex items-center gap-3">
+                <Sparkles className="h-4 w-4 text-[#C4D0BE]" strokeWidth={1.5} />
+                <span className="text-[10px] font-medium uppercase tracking-[0.3em] text-[#C4D0BE]">
+                  The EcoSage Intelligence
+                </span>
+              </div>
+
+              <h1 className="max-w-4xl font-serif text-5xl leading-[1.08] tracking-[-0.045em] text-[#FAF9F6] sm:text-6xl lg:text-[82px]">
+                Better discoveries.
+                <br />
+                <span className="italic text-[#C4D0BE]">
+                  More thoughtful choices.
+                </span>
+              </h1>
+
+              <p className="mt-8 max-w-xl text-base leading-8 text-white/65 sm:text-lg">
+                Meet your personal EcoSage assistant. Tell us what
+                you're looking for, explore alternatives and discover
+                products that fit the way you want to live.
+              </p>
+
+              <a
+                href="#ai-workspace"
+                className="group mt-10 inline-flex items-center gap-4 border-b border-[#C4D0BE]/50 pb-3 text-sm font-medium text-white transition hover:border-white"
               >
-                <CardContent className="p-6 text-center">
-                  <div className="w-12 h-12 bg-forest-100 rounded-xl flex items-center justify-center mx-auto mb-4">
-                    <feature.icon className="h-6 w-6 text-forest-600" />
-                  </div>
-                  <h3 className="font-semibold mb-2 text-forest-600">
-                    {feature.title}
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    {feature.description}
+                Start a conversation
+                <ArrowDown className="h-4 w-4 transition-transform group-hover:translate-y-1" />
+              </a>
+            </div>
+
+            <div className="hidden pb-2 lg:block">
+              <div className="border-l border-white/15 pl-8">
+                <span className="text-[10px] uppercase tracking-[0.25em] text-white/40">
+                  A different way to discover
+                </span>
+                <p className="mt-5 max-w-xs font-serif text-2xl leading-relaxed text-[#E9EDE4]">
+                  Ask naturally. Explore thoughtfully. Choose confidently.
+                </p>
+                <div className="mt-8 flex items-center gap-3 text-xs text-[#C4D0BE]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#A9C29F]" />
+                  Your discovery starts here
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="absolute bottom-0 left-0 h-px w-full bg-white/10" />
+      </section>
+
+      {/* AI WORKSPACE */}
+      <section
+        id="ai-workspace"
+        className="scroll-mt-8 px-4 py-16 sm:px-8 lg:px-12 lg:py-24"
+      >
+        <div className="mx-auto max-w-[1240px]">
+          <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#82917F]">
+                Your personal discovery space
+              </span>
+              <h2 className="mt-3 font-serif text-3xl tracking-tight text-[#304638] sm:text-4xl">
+                What can we help you find?
+              </h2>
+            </div>
+
+            <div className="flex items-center gap-2 text-xs text-[#849082]">
+              <Sparkles className="h-3.5 w-3.5" />
+              EcoSage AI Assistant
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-[18px] border border-[#E6E5DC] bg-white shadow-[0_20px_70px_rgba(39,57,43,0.055)]">
+            <div className="flex items-center justify-between border-b border-[#ECEBE4] bg-[#FDFCF9] px-5 py-4 sm:px-7">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#304638] text-white">
+                  <Sparkles className="h-5 w-5" strokeWidth={1.5} />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-[#304638]">
+                    EcoSage Assistant
                   </p>
-                </CardContent>
-              </Card>
-            ))}
+                  <p className="mt-0.5 text-[11px] text-[#92998F]">
+                    Your thoughtful shopping companion
+                  </p>
+                </div>
+              </div>
+
+              <div className="hidden items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-[#8A9687] sm:flex">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#91A989]" />
+                Ready to explore
+              </div>
+            </div>
+
+            <div className="p-3 sm:p-6 lg:p-8">
+              <AIAssistant prefillMessage={selectedQuery} />
+            </div>
+
+            <div className="border-t border-[#ECEBE4] bg-[#FDFCF9] px-5 py-3 sm:px-7">
+              <p className="text-center text-[10px] leading-5 text-[#9A9F96]">
+                AI-generated suggestions may not always be accurate.
+                Review product details before making a purchase.
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* AI Assistant Interface */}
-      <section className="py-12 bg-background">
-        <div className="container mx-auto px-4">
-          <AIAssistant prefillMessage={selectedQuery} />
-        </div>
-      </section>
+      {/* SAMPLE PROMPTS */}
+      <section className="bg-[#F0F1E9] px-6 py-24 sm:px-10 lg:px-20 lg:py-32">
+        <div className="mx-auto max-w-[1280px]">
+          <div className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
+            <div>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#82917F]">
+                A little inspiration
+              </span>
 
-      {/* Sample Queries Section */}
-      <section className="py-16 bg-sage-50/30">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-forest-600 mb-4">
-              Try These Sample Queries
-            </h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto">
-              Not sure where to start? Here are some example questions to help
-              you discover amazing eco-friendly products.
+              <h2 className="mt-6 max-w-xl font-serif text-4xl leading-tight tracking-[-0.04em] text-[#304638] sm:text-5xl">
+                Not sure where to begin?
+                <span className="italic text-[#82917F]">
+                  {" "}Start here.
+                </span>
+              </h2>
+            </div>
+
+            <p className="max-w-sm text-sm leading-7 text-[#798376]">
+              Every good discovery starts with a question.
+              Try one of these ideas or ask something entirely your own.
             </p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-6">
-            {sampleQueries.map((sample, index) => {
-              const IconComponent = sample.icon;
+          <div className="mt-16 grid gap-5 md:grid-cols-3">
+            {sampleQueries.map((sample) => {
+              const Icon = sample.icon;
+
               return (
-                <Card
-                  key={index}
-                  className="bg-white border-0 shadow-sm hover:shadow-md transition-shadow cursor-pointer"
-                  onClick={() => setSelectedQuery(sample.query)}
+                <button
+                  key={sample.number}
+                  type="button"
+                  onClick={() => handleSampleQuery(sample.query)}
+                  className="group flex h-full flex-col border border-[#E0E3D9] bg-[#FAF9F6] p-7 text-left transition-all duration-300 hover:-translate-y-1 hover:border-[#9BAA95] hover:shadow-[0_16px_45px_rgba(39,57,43,0.07)] sm:p-8"
                 >
-                  <CardContent className="p-6">
-                    <div className="flex items-start space-x-4">
-                      <div className="w-10 h-10 bg-forest-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <IconComponent className="h-5 w-5 text-forest-600" />
-                      </div>
-                      <div className="flex-1">
-                        <h3 className="font-semibold text-forest-600 mb-2">
-                          "{sample.query}"
-                        </h3>
-                        <p className="text-sm text-muted-foreground">
-                          {sample.description}
-                        </p>
-                      </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] tracking-[0.2em] text-[#A1A99C]">
+                      {sample.number}
+                    </span>
+
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E2E5DC] text-[#647B65] transition group-hover:border-[#304638] group-hover:bg-[#304638] group-hover:text-white">
+                      <Icon className="h-4 w-4" strokeWidth={1.5} />
                     </div>
-                  </CardContent>
-                </Card>
+                  </div>
+
+                  <span className="mt-9 text-[9px] font-semibold uppercase tracking-[0.2em] text-[#91A08B]">
+                    {sample.category}
+                  </span>
+
+                  <h3 className="mt-4 font-serif text-2xl leading-snug text-[#304638]">
+                    {sample.title}
+                  </h3>
+
+                  <p className="mt-4 flex-1 text-sm leading-7 text-[#858C80]">
+                    {sample.description}
+                  </p>
+
+                  <div className="mt-9 flex items-center justify-between border-t border-[#E7E8E0] pt-5 text-xs font-medium text-[#536A55]">
+                    Ask EcoSage
+                    <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
+                  </div>
+                </button>
               );
             })}
           </div>
-
-          <div className="text-center mt-8">
-            <p className="text-muted-foreground mb-4">
-              Have a specific question? Just ask naturally and our AI will
-              understand!
-            </p>
-            <Button
-              variant="outline"
-              onClick={() =>
-                setSelectedQuery("Tell me about zero waste lifestyle")
-              }
-            >
-              Start Chatting with AI
-            </Button>
-          </div>
         </div>
       </section>
 
-      {/* How It Works */}
-      <section className="py-16 bg-white">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-forest-600 mb-4">
-              How It Works
+      {/* HOW IT WORKS */}
+      <section className="px-6 py-24 sm:px-10 lg:px-20 lg:py-32">
+        <div className="mx-auto max-w-[1280px]">
+          <div className="text-center">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-[#82917F]">
+              Simple by design
+            </span>
+
+            <h2 className="mt-6 font-serif text-4xl tracking-[-0.04em] text-[#304638] sm:text-5xl">
+              From question to discovery.
             </h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto">
-              Our AI assistant makes sustainable shopping simple and intuitive.
+
+            <p className="mx-auto mt-5 max-w-lg text-sm leading-7 text-[#858C80]">
+              A simple experience designed to make discovering
+              thoughtful alternatives feel natural.
             </p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-8">
-            {[
-              "Describe Your Needs",
-              "Get Smart Recommendations",
-              "Shop with Confidence",
-            ].map((title, i) => (
-              <div className="text-center" key={i}>
-                <div
-                  className={`w-16 h-16 ${
-                    ["bg-forest-500", "bg-sage-500", "bg-sandy-500"][i]
-                  } text-white rounded-2xl flex items-center justify-center mx-auto mb-6 text-xl font-bold`}
-                >
-                  {i + 1}
-                </div>
-                <h3 className="text-xl font-semibold mb-4 text-forest-600">
-                  {title}
+          <div className="mt-20 grid gap-12 md:grid-cols-3 md:gap-8">
+            {steps.map((step, index) => (
+              <div
+                key={step.number}
+                className="relative border-t border-[#DDE1D7] pt-8"
+              >
+                <span className="font-serif text-4xl italic text-[#A3B09C]">
+                  {step.number}
+                </span>
+
+                <h3 className="mt-7 font-serif text-2xl text-[#304638]">
+                  {step.title}
                 </h3>
-                <p className="text-muted-foreground">
-                  {[
-                    "Tell our AI what you're looking for in natural language. Be as specific or general as you like.",
-                    "Our AI analyzes your request and suggests the most suitable eco-friendly products from our curated collection.",
-                    "Review detailed product information, eco-scores, and add items directly to your cart for a seamless experience.",
-                  ][i]}
+
+                <p className="mt-4 max-w-sm text-sm leading-7 text-[#858C80]">
+                  {step.description}
                 </p>
+
+                {index !== 2 && (
+                  <div className="absolute right-0 top-10 hidden text-[#B2BBAE] md:block">
+                    <ArrowRight className="h-5 w-5" strokeWidth={1.2} />
+                  </div>
+                )}
               </div>
             ))}
           </div>
         </div>
       </section>
-    </div>
+
+      {/* CLOSING */}
+      <section className="bg-[#253D30] px-6 py-24 text-center sm:px-10 lg:py-32">
+        <div className="mx-auto max-w-3xl">
+          <MessageCircle className="mx-auto h-6 w-6 text-[#C4D0BE]" strokeWidth={1.4} />
+
+          <h2 className="mt-8 font-serif text-4xl leading-tight tracking-[-0.04em] text-[#FAF9F6] sm:text-6xl">
+            Your next thoughtful
+            <br />
+            discovery starts with
+            <span className="italic text-[#C4D0BE]"> a question.</span>
+          </h2>
+
+          <p className="mx-auto mt-7 max-w-lg text-sm leading-8 text-white/60">
+            Explore the EcoSage collection and find products
+            that make sense for your everyday.
+          </p>
+
+          <Link
+            href="/shop"
+            className="group mt-10 inline-flex items-center gap-4 bg-[#F5F3EA] px-8 py-4 text-sm font-medium text-[#304638] transition hover:bg-white"
+          >
+            Explore the shop
+            <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
+          </Link>
+        </div>
+      </section>
+    </main>
   );
 }

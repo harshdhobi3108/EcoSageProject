@@ -1,6 +1,20 @@
+
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+
+import {
+  getCart,
+  addToCart as addCartItem,
+  removeFromCart as removeCartItem,
+  clearCart as clearStoredCart,
+  type CartItem as StoredCartItem,
+} from "@/lib/cart";
 
 export interface CartItem {
   id: string;
@@ -19,76 +33,75 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-export const CartProvider = ({ children }: { children: React.ReactNode }) => {
+function mapItems(items: StoredCartItem[]): CartItem[] {
+  return items.map((item) => ({
+    id: item.productId,
+    name: item.name,
+    price: item.price,
+    image: item.image,
+    quantity: item.quantity,
+  }));
+}
+
+export function CartProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
 
-  // Load cart items from localStorage (only the array)
   useEffect(() => {
-    try {
-      const storedCart = localStorage.getItem("ecosage-cart");
-      if (storedCart) {
-        const parsed = JSON.parse(storedCart);
-        if (parsed && Array.isArray(parsed.items)) {
-          // If the stored data has an items array, set that
-          setCartItems(parsed.items);
-        } else if (Array.isArray(parsed)) {
-          // If the stored data is already an array, set directly
-          setCartItems(parsed);
-        } else {
-          // Fallback to empty array
-          setCartItems([]);
-        }
-      }
-    } catch (error) {
-      console.error("Failed to parse cart from localStorage", error);
-      setCartItems([]);
-    }
+    const syncCart = () => {
+      setCartItems(mapItems(getCart().items));
+    };
+
+    syncCart();
+
+    window.addEventListener("cart-updated", syncCart);
+
+    return () => {
+      window.removeEventListener("cart-updated", syncCart);
+    };
   }, []);
 
-  // Save cartItems array to localStorage wrapped inside an object
-  useEffect(() => {
-    const cartToStore = {
-      items: cartItems,
-      // you can add total, itemCount here if you want
-      total: cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0),
-      itemCount: cartItems.length,
-      totalQuantity: cartItems.reduce((sum, item) => sum + item.quantity, 0),
-    };
-    localStorage.setItem("ecosage-cart", JSON.stringify(cartToStore));
-
-    // Trigger global update event (if needed)
-    window.dispatchEvent(new Event("cart-updated"));
-  }, [cartItems]);
-
   const addToCart = (item: CartItem) => {
-    setCartItems((prev) => {
-      const existing = prev.find((i) => i.id === item.id);
-      if (existing) {
-        return prev.map((i) =>
-          i.id === item.id ? { ...i, quantity: i.quantity + item.quantity } : i
-        );
-      }
-      return [...prev, item];
-    });
+    addCartItem(
+      item.id,
+      item.name,
+      item.price,
+      item.image,
+      item.quantity
+    );
   };
 
   const removeFromCart = (id: string) => {
-    setCartItems((prev) => prev.filter((i) => i.id !== id));
+    removeCartItem(id);
   };
 
   const clearCart = () => {
-    setCartItems([]);
+    clearStoredCart();
   };
 
   return (
-    <CartContext.Provider value={{ cartItems, addToCart, removeFromCart, clearCart }}>
+    <CartContext.Provider
+      value={{
+        cartItems,
+        addToCart,
+        removeFromCart,
+        clearCart,
+      }}
+    >
       {children}
     </CartContext.Provider>
   );
-};
+}
 
-export const useCart = (): CartContextType => {
+export function useCart(): CartContextType {
   const context = useContext(CartContext);
-  if (!context) throw new Error("useCart must be used within CartProvider");
+
+  if (!context) {
+    throw new Error("useCart must be used within CartProvider");
+  }
+
   return context;
-};
+}

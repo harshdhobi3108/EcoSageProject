@@ -1,36 +1,45 @@
+
+import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db";
 import Product from "@/models/Product";
-import { NextResponse } from "next/server";
+
+interface RouteContext {
+  params: Promise<{
+    id: string;
+  }>;
+}
 
 export async function GET(
-  req: Request,
-  { params }: { params: { id: string } }
+  request: NextRequest,
+  { params }: RouteContext
 ) {
   try {
     await connectToDatabase();
 
-    const product = await Product.findById(params.id);
+    const { id } = await params;
+
+    const product = await Product.findById(id);
 
     if (!product) {
-      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Product not found",
+        },
+        { status: 404 }
+      );
     }
 
-    const formattedProduct = {
-      id: product._id.toString(),
-      name: product.name,
-      description: product.description,
-      price: product.price,
-      category: product.category,
-      ecoScore: product.ecoScore,
-      image: product.image,
-      inStock: product.inStock,
-      brand: product.brand,
-      tags: product.tags || [],
-    };
-
-    return NextResponse.json(formattedProduct);
+    return NextResponse.json(product, { status: 200 });
   } catch (error) {
-    console.error("API error:", error);
-    return NextResponse.json({ error: "Failed to fetch product" }, { status: 500 });
+    console.error("Product API error:", error);
+
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Failed to fetch product",
+      },
+      { status: 500 }
+    );
   }
 }
