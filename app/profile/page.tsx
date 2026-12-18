@@ -9,6 +9,7 @@ import {
   SignedOut,
   SignIn,
   useAuth,
+  useClerk,
   useUser,
   UserButton,
 } from "@clerk/nextjs";
@@ -35,6 +36,7 @@ import {
   MapPinned,
   Heart,
   Sprout,
+  LogOut,
 } from "lucide-react";
 
 const GreenCalendar = dynamic(() => import("@/components/EcoCalendar"), {
@@ -104,6 +106,7 @@ const labelClass =
 export default function ProfilePage() {
   const { user, isLoaded } = useUser();
   const { getToken } = useAuth();
+  const { signOut } = useClerk();
 
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [loading, setLoading] = useState(true);
@@ -119,6 +122,19 @@ export default function ProfilePage() {
   const [addressForm, setAddressForm] = useState<AddressForm>(emptyAddress);
 
   const email = user?.primaryEmailAddress?.emailAddress || "";
+
+  const handleSignOut = async () => {
+    const confirmed = window.confirm("Are you sure you want to sign out of EcoSage?");
+
+    if (!confirmed) return;
+
+    try {
+      await signOut({ redirectUrl: "/" });
+    } catch (error) {
+      console.error("Sign out failed:", error);
+      toast.error("Unable to sign out. Please try again.");
+    }
+  };
 
   const joinedDate = user?.createdAt
     ? new Date(user.createdAt).toLocaleDateString("en-IN", {
@@ -538,6 +554,16 @@ export default function ProfilePage() {
                       },
                     }}
                   />
+
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/[0.08] px-4 text-[10px] font-semibold uppercase tracking-[0.1em] text-white/90 transition hover:border-white/35 hover:bg-white/[0.15] focus:outline-none focus:ring-2 focus:ring-white/50"
+                    aria-label="Sign out of your EcoSage account"
+                  >
+                    <LogOut size={15} />
+                    <span>Sign out</span>
+                  </button>
                 </div>
               </div>
 
