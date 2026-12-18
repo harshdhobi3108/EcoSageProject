@@ -129,19 +129,19 @@ export default function Home() {
   }, []);
 
   return (
-    <main className="overflow-hidden bg-[#FAF9F6] text-[#263A2D]">
+    <main className="overflow-hidden bg-[#F8F7F2] text-[#263A2D]">
 
       {/* HERO */}
 
       <section className="relative bg-[#F3F2EB]">
-        <div className="mx-auto grid max-w-[1800px] lg:min-h-[720px] lg:grid-cols-[0.92fr_1.08fr]">
+        <div className="mx-auto grid max-w-[1800px] lg:min-h-[690px] lg:grid-cols-[0.88fr_1.12fr] xl:min-h-[760px]">
 
-          <div className="relative z-10 flex flex-col justify-center px-6 py-20 sm:px-12 sm:py-24 lg:px-16 lg:py-28 xl:px-24">
+          <div className="relative z-10 flex flex-col justify-center px-6 py-16 sm:px-12 sm:py-20 lg:px-14 lg:py-24 xl:px-20 2xl:px-24">
             <SectionEyebrow>
               A MORE CONSIDERED WAY OF LIVING
             </SectionEyebrow>
 
-            <h1 className="mt-9 max-w-[680px] font-serif text-[clamp(3.5rem,6.6vw,6.7rem)] font-normal leading-[0.99] tracking-[-0.065em] text-[#243A2C]">
+            <h1 className="mt-8 max-w-[620px] font-serif text-[clamp(3.35rem,6vw,6.15rem)] font-normal leading-[0.94] tracking-[-0.067em] text-[#243A2C]">
               Less, but
               <span className="block italic text-[#82947A]">
                 better.
@@ -149,16 +149,16 @@ export default function Home() {
               <span className="block">By nature.</span>
             </h1>
 
-            <p className="mt-8 max-w-[400px] text-[13px] leading-[2.05] text-[#788174] sm:text-[14px]">
+            <p className="mt-7 max-w-[390px] text-[13px] leading-[1.95] text-[#727B70] sm:text-[14px]">
               Discover a thoughtfully curated collection for
               everyday living. Products, details and ideas that
               invite you to make more intentional choices.
             </p>
 
-            <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-5">
+            <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-5">
               <Link
                 href="/shop"
-                className="group inline-flex h-[54px] items-center gap-8 bg-[#294633] px-7 text-[10px] font-semibold uppercase tracking-[0.13em] text-white transition-all duration-300 hover:bg-[#1D3325]"
+                className="group inline-flex h-[56px] items-center gap-9 bg-[#294633] px-7 text-[10px] font-semibold uppercase tracking-[0.15em] text-white shadow-[0_12px_30px_rgba(35,62,43,0.12)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#1D3325] hover:shadow-[0_16px_34px_rgba(35,62,43,0.18)]"
               >
                 Explore the collection
                 <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" />
@@ -173,7 +173,7 @@ export default function Home() {
               </Link>
             </div>
 
-            <div className="mt-16 flex items-center gap-4 border-t border-[#DDE0D6] pt-6 sm:mt-20">
+            <div className="mt-12 flex items-center gap-4 border-t border-[#D9DDD3] pt-5 sm:mt-16">
               <Leaf className="h-4 w-4 text-[#819478]" />
               <span className="text-[9px] uppercase tracking-[0.19em] text-[#858E80]">
                 Thoughtful choices. Everyday living.
@@ -181,24 +181,24 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="relative min-h-[470px] overflow-hidden bg-[#D9DDD2] sm:min-h-[580px] lg:min-h-[720px]">
+          <div className="relative min-h-[430px] overflow-hidden bg-[#D9DDD2] sm:min-h-[560px] lg:min-h-[690px] xl:min-h-[760px]">
             <img
               src="https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=2000&q=90"
               alt="Beautifully considered contemporary living space"
               fetchPriority="high"
-              className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-[1500ms] hover:scale-[1.035]"
+              className="absolute inset-0 h-full w-full object-cover object-[52%_center] transition-transform duration-[1800ms] hover:scale-[1.035]"
             />
 
-            <div className="absolute inset-0 bg-gradient-to-t from-[#17291F]/55 via-transparent to-[#17291F]/5" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#17291F]/65 via-[#17291F]/[0.04] to-[#17291F]/10" />
 
-            <div className="absolute bottom-8 left-7 right-7 sm:bottom-12 sm:left-12 sm:right-12">
+            <div className="absolute bottom-7 left-6 right-6 sm:bottom-11 sm:left-10 sm:right-10 lg:left-12 lg:right-12">
               <div className="flex items-end justify-between gap-4 border-t border-white/40 pt-5">
                 <div>
                   <span className="text-[9px] font-medium uppercase tracking-[0.22em] text-white/75">
                     THE ECOSAGE EDIT
                   </span>
-                  <p className="mt-3 font-serif text-2xl text-white sm:text-4xl">
-                    A quieter kind of luxury.
+                  <p className="mt-3 font-serif text-[27px] leading-tight text-white sm:text-[38px]">
+                    Objects for a more considered life.
                   </p>
                 </div>
 
@@ -214,8 +214,8 @@ export default function Home() {
 
       {/* BRAND POSITIONING STRIP */}
 
-      <section className="border-b border-[#E7E7DE] bg-[#FAF9F6]">
-        <div className="mx-auto grid max-w-[1500px] grid-cols-1 divide-y divide-[#E7E7DE] px-6 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-10 lg:px-16">
+      <section className="border-y border-[#E5E5DC] bg-[#FBFAF6]">
+        <div className="mx-auto grid max-w-[1500px] grid-cols-1 divide-y divide-[#E5E5DC] px-6 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-10 lg:px-16">
 
           <div className="flex items-center gap-4 py-7 sm:justify-center sm:py-9">
             <Leaf className="h-[19px] w-[19px] shrink-0 text-[#82947A]" />
@@ -260,10 +260,10 @@ export default function Home() {
 
       {/* FEATURED COLLECTION */}
 
-      <section className="bg-[#FAF9F6] py-20 sm:py-24 lg:py-32">
+      <section className="bg-[#FBFAF6] py-20 sm:py-24 lg:py-28">
         <div className="mx-auto max-w-[1600px] px-5 sm:px-10 lg:px-16 xl:px-24">
 
-          <div className="mb-12 flex flex-col justify-between gap-7 sm:mb-14 sm:flex-row sm:items-end">
+          <div className="mb-11 flex flex-col justify-between gap-7 sm:mb-14 sm:flex-row sm:items-end">
             <div>
               <SectionEyebrow>
                 SELECTED WITH INTENTION
@@ -330,7 +330,7 @@ export default function Home() {
 
       {/* EDITORIAL DISCOVERY */}
 
-      <section className="bg-[#EEF0E8] py-20 sm:py-24 lg:py-32">
+      <section className="bg-[#ECEFE7] py-20 sm:py-24 lg:py-28">
         <div className="mx-auto max-w-[1600px] px-5 sm:px-10 lg:px-16 xl:px-24">
 
           <div className="mb-12 grid gap-7 md:grid-cols-[1fr_0.65fr] md:items-end lg:mb-16">
@@ -354,14 +354,14 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="grid gap-5 md:grid-cols-3 md:gap-4 lg:gap-6">
+          <div className="grid gap-4 md:grid-cols-3 md:gap-5 lg:gap-6">
             {editorialCards.map((card) => (
               <Link
                 key={card.number}
                 href="/shop"
                 className="group relative block"
               >
-                <div className="relative aspect-[4/4.8] overflow-hidden bg-[#DDE0D5]">
+                <div className="relative aspect-[4/4.9] overflow-hidden bg-[#DDE0D5] shadow-[0_16px_45px_rgba(35,55,39,0.07)]">
                   <img
                     src={card.image}
                     alt={card.title}
@@ -410,10 +410,10 @@ export default function Home() {
 
       {/* BRAND STORY */}
 
-      <section className="bg-[#F5F4EE]">
-        <div className="mx-auto grid max-w-[1600px] lg:grid-cols-[1.05fr_0.95fr]">
+      <section className="bg-[#F8F7F1]">
+        <div className="mx-auto grid max-w-[1600px] lg:grid-cols-[1fr_1fr]">
 
-          <div className="flex flex-col justify-center px-6 py-20 sm:px-12 sm:py-24 lg:px-16 lg:py-32 xl:px-24">
+          <div className="flex flex-col justify-center px-6 py-20 sm:px-12 sm:py-24 lg:px-16 lg:py-28 xl:px-24">
             <SectionEyebrow>
               THE ECOSAGE PHILOSOPHY
             </SectionEyebrow>
@@ -443,7 +443,7 @@ export default function Home() {
             </Link>
           </div>
 
-          <div className="relative min-h-[440px] overflow-hidden bg-[#DDE0D5] sm:min-h-[560px] lg:min-h-[720px]">
+          <div className="relative min-h-[420px] overflow-hidden bg-[#DDE0D5] sm:min-h-[560px] lg:min-h-[680px]">
             <img
               src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1400&q=90"
               alt="Sunlight filtering through a natural forest landscape"
@@ -469,7 +469,7 @@ export default function Home() {
       {/* PRINCIPLES */}
 
       <section className="bg-[#E9ECE3]">
-        <div className="mx-auto max-w-[1500px] px-6 py-20 sm:px-10 sm:py-24 lg:px-16 lg:py-28">
+        <div className="mx-auto max-w-[1500px] px-6 py-20 sm:px-10 sm:py-24 lg:px-16 lg:py-24">
 
           <div className="flex flex-col justify-between gap-5 border-b border-[#D3D9CE] pb-7 sm:flex-row sm:items-end">
             <div>
@@ -516,7 +516,7 @@ export default function Home() {
 
       {/* FINAL CTA */}
 
-      <section className="relative overflow-hidden bg-[#294633] px-6 py-24 text-center sm:px-10 sm:py-28 lg:py-36">
+      <section className="relative overflow-hidden bg-[#233D2D] px-6 py-24 text-center sm:px-10 sm:py-28 lg:py-32">
 
         <div className="pointer-events-none absolute -left-24 -top-32 h-[350px] w-[350px] rounded-full border border-white/[0.07]" />
         <div className="pointer-events-none absolute -right-28 -bottom-40 h-[440px] w-[440px] rounded-full border border-white/[0.07]" />
