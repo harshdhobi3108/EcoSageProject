@@ -129,6 +129,21 @@ const orderSchema = new mongoose.Schema(
       default: null
     },
 
+    // ======================================
+    // INVOICE INFORMATION
+    // ======================================
+
+    invoiceNumber: {
+      type: String,
+      default: null,
+      trim: true
+    },
+
+    invoiceIssuedAt: {
+      type: Date,
+      default: null
+    },
+
     items: {
       type: [orderItemSchema],
       required: true,
@@ -183,6 +198,17 @@ orderSchema.index({ clerkUserId: 1, createdAt: -1 });
 orderSchema.index(
   { razorpayPaymentId: 1 },
   { unique: true, sparse: true }
+);
+
+// Unique invoice numbers. Multiple null values are allowed.
+orderSchema.index(
+  { invoiceNumber: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      invoiceNumber: { $type: "string" }
+    }
+  }
 );
 
 /* =========================================================

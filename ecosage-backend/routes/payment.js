@@ -54,6 +54,95 @@ const getRazorpayError = error => ({
 });
 
 /* =========================================================
+   INVOICE HELPERS
+========================================================= */
+
+/**
+ * Generates a unique invoice reference.
+ *
+ * Example:
+ * ES-2026-A1B2C3D4E5
+ *
+ * The generated number is stored permanently in MongoDB.
+ */
+function generateInvoiceNumber() {
+  const year = new Date().getFullYear();
+
+  const uniqueReference = crypto
+    .randomBytes(5)
+    .toString("hex")
+    .toUpperCase();
+
+  return `ES-${year}-${uniqueReference}`;
+}
+
+/**
+ * Assign an invoice to an already-paid order if it
+ * does not have one.
+ *
+ * This also supports older paid orders that existed
+ * before invoice functionality was introduced.
+ */
+async function ensureInvoiceIssued(orderId, clerkUserId) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const currentOrder = await Order.findOne({
+      _id: orderId,
+      clerkUserId,
+      paymentStatus: "paid"
+    });
+
+    if (!currentOrder) {
+      throw new Error("Paid order not found while issuing invoice.");
+    }
+
+    if (currentOrder.invoiceNumber) {
+      return currentOrder;
+    }
+
+    const invoiceNumber = generateInvoiceNumber();
+    const invoiceIssuedAt = new Date();
+
+    try {
+      await Order.updateOne(
+        {
+          _id: orderId,
+          clerkUserId,
+          paymentStatus: "paid",
+          $or: [
+            { invoiceNumber: null },
+            { invoiceNumber: { $exists: false } }
+          ]
+        },
+        {
+          $set: {
+            invoiceNumber,
+            invoiceIssuedAt
+          }
+        }
+      );
+    } catch (error) {
+      // Retry if a rare unique-index collision occurs.
+      if (error.code === 11000 && attempt < 4) {
+        continue;
+      }
+
+      throw error;
+    }
+
+    const updatedOrder = await Order.findOne({
+      _id: orderId,
+      clerkUserId
+    });
+
+    if (updatedOrder?.invoiceNumber) {
+      return updatedOrder;
+    }
+  }
+
+  throw new Error("Unable to assign a unique invoice number.");
+}
+
+/* =========================================================
    SNAPSHOT HELPERS
 ========================================================= */
 
@@ -99,6 +188,7 @@ router.use(requireAuth);
 
 /* =========================================================
    CREATE PAYMENT ORDER
+   POST /api/payment/create-order
 ========================================================= */
 
 router.post("/create-order", async (req, res) => {
@@ -314,7 +404,10 @@ router.post("/create-order", async (req, res) => {
         total,
         currency: "INR",
         paymentStatus: "pending",
-        orderStatus: "pending"
+        orderStatus: "pending",
+
+        invoiceNumber: null,
+        invoiceIssuedAt: null
       });
     } catch (error) {
       console.error("MongoDB order save failed:", error);
@@ -357,6 +450,7 @@ router.post("/create-order", async (req, res) => {
 
 /* =========================================================
    VERIFY PAYMENT
+   POST /api/payment/verify-payment
 ========================================================= */
 
 router.post("/verify-payment", async (req, res) => {
@@ -378,9 +472,11 @@ router.post("/verify-payment", async (req, res) => {
       });
     }
 
+    const clerkUserId = req.auth.userId;
+
     const order = await Order.findOne({
       razorpayOrderId: razorpay_order_id,
-      clerkUserId: req.auth.userId
+      clerkUserId
     });
 
     if (!order) {
@@ -390,6 +486,8 @@ router.post("/verify-payment", async (req, res) => {
       });
     }
 
+    /* Already paid: handle verification retries */
+
     if (order.paymentStatus === "paid") {
       if (order.razorpayPaymentId !== razorpay_payment_id) {
         return res.status(409).json({
@@ -398,10 +496,20 @@ router.post("/verify-payment", async (req, res) => {
         });
       }
 
+      const updatedOrder = await ensureInvoiceIssued(
+        order._id,
+        clerkUserId
+      );
+
       return res.json({
         success: true,
         message: "Payment already verified.",
-        order
+        order: updatedOrder,
+        invoice: {
+          invoiceNumber: updatedOrder.invoiceNumber,
+          invoiceIssuedAt: updatedOrder.invoiceIssuedAt,
+          downloadUrl: `/api/invoices/${updatedOrder._id}/pdf`
+        }
       });
     }
 
@@ -469,18 +577,88 @@ router.post("/verify-payment", async (req, res) => {
       });
     }
 
-    /* Update payment status */
+    /* ======================================
+       MARK PAID + ISSUE PERMANENT INVOICE
+    ====================================== */
 
-    order.razorpayPaymentId = razorpay_payment_id;
-    order.paymentStatus = "paid";
-    order.orderStatus = "confirmed";
+    let updatedOrder = null;
 
-    await order.save();
+    // Retry in the extremely unlikely event of an invoice
+    // number collision with the unique MongoDB index.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const invoiceNumber = generateInvoiceNumber();
+      const invoiceIssuedAt = new Date();
 
-    return res.json({
+      try {
+        updatedOrder = await Order.findOneAndUpdate(
+          {
+            _id: order._id,
+            clerkUserId,
+            paymentStatus: { $ne: "paid" }
+          },
+          {
+            $set: {
+              razorpayPaymentId: razorpay_payment_id,
+              paymentStatus: "paid",
+              orderStatus: "confirmed",
+              invoiceNumber,
+              invoiceIssuedAt
+            }
+          },
+          {
+            new: true,
+            runValidators: true
+          }
+        );
+
+        break;
+      } catch (error) {
+        if (error.code === 11000 && attempt < 4) {
+          continue;
+        }
+
+        throw error;
+      }
+    }
+
+    /*
+     * If another simultaneous verification request
+     * already completed the update, retrieve its result.
+     */
+    if (!updatedOrder) {
+      const latestOrder = await Order.findOne({
+        _id: order._id,
+        clerkUserId
+      });
+
+      if (
+        !latestOrder ||
+        latestOrder.paymentStatus !== "paid" ||
+        latestOrder.razorpayPaymentId !== razorpay_payment_id
+      ) {
+        return res.status(409).json({
+          success: false,
+          message: "Payment status changed. Please refresh your order."
+        });
+      }
+
+      updatedOrder = await ensureInvoiceIssued(
+        latestOrder._id,
+        clerkUserId
+      );
+    }
+
+    /* Successful payment response */
+
+    return res.status(200).json({
       success: true,
-      message: "Payment verified successfully.",
-      order
+      message: "Payment verified and invoice issued successfully.",
+      order: updatedOrder,
+      invoice: {
+        invoiceNumber: updatedOrder.invoiceNumber,
+        invoiceIssuedAt: updatedOrder.invoiceIssuedAt,
+        downloadUrl: `/api/invoices/${updatedOrder._id}/pdf`
+      }
     });
   } catch (error) {
     console.error(

@@ -25,6 +25,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Receipt,
+  Download,
+  FileText,
+  X,
 } from "lucide-react";
 
 const API_URL =
@@ -42,6 +45,11 @@ interface Order {
   _id: string;
   razorpayOrderId: string;
   razorpayPaymentId?: string | null;
+
+  // Invoice information
+  invoiceNumber?: string | null;
+  invoiceIssuedAt?: string | null;
+
   items: OrderItem[];
   subtotal: number;
   shipping: number;
@@ -84,14 +92,23 @@ const currencyFormat = (amount: number, currency = "INR") =>
     style: "currency",
     currency,
     minimumFractionDigits: 2,
-  }).format(amount);
+  }).format(amount || 0);
 
-const dateFormat = (date: string) =>
-  new Intl.DateTimeFormat("en-IN", {
+const dateFormat = (date: string) => {
+  if (!date) return "Date unavailable";
+
+  const parsed = new Date(date);
+
+  if (Number.isNaN(parsed.getTime())) {
+    return "Date unavailable";
+  }
+
+  return new Intl.DateTimeFormat("en-IN", {
     day: "2-digit",
     month: "short",
     year: "numeric",
-  }).format(new Date(date));
+  }).format(parsed);
+};
 
 const statusDetails = {
   pending: {
@@ -183,6 +200,14 @@ export default function OrdersPage() {
 
   const [page, setPage] = useState(1);
 
+  // Invoice download states
+  const [downloadingOrderId, setDownloadingOrderId] = useState<string | null>(
+    null
+  );
+  const [invoiceErrors, setInvoiceErrors] = useState<
+    Record<string, string>
+  >({});
+
   const fetchOrders = useCallback(async () => {
     if (!isLoaded) return;
 
@@ -267,6 +292,99 @@ export default function OrdersPage() {
   useEffect(() => {
     fetchOrders();
   }, [fetchOrders]);
+
+  // Download a customer's invoice PDF.
+  const handleDownloadInvoice = useCallback(
+    async (order: Order) => {
+      if (order.paymentStatus !== "paid") {
+        return;
+      }
+
+      if (!order.invoiceNumber || !order.invoiceIssuedAt) {
+        setInvoiceErrors((previous) => ({
+          ...previous,
+          [order._id]:
+            "Invoice details are not available yet. Refresh your orders.",
+        }));
+        return;
+      }
+
+      try {
+        setDownloadingOrderId(order._id);
+
+        setInvoiceErrors((previous) => {
+          const next = { ...previous };
+          delete next[order._id];
+          return next;
+        });
+
+        const token = await getToken();
+
+        if (!token) {
+          throw new Error("Your session has expired. Please sign in again.");
+        }
+
+        const response = await fetch(
+          `${API_URL}/api/invoices/${encodeURIComponent(order._id)}/pdf`,
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+            cache: "no-store",
+          }
+        );
+
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({
+            message: "Unable to generate your invoice.",
+          }));
+
+          throw new Error(
+            data.message || "Unable to download your invoice."
+          );
+        }
+
+        const pdfBlob = await response.blob();
+
+        if (!pdfBlob.size) {
+          throw new Error("The invoice PDF is empty. Please try again.");
+        }
+
+        const downloadUrl = window.URL.createObjectURL(pdfBlob);
+        const link = document.createElement("a");
+
+        const safeInvoiceNumber = order.invoiceNumber.replace(
+          /[^a-zA-Z0-9-_]/g,
+          "-"
+        );
+
+        link.href = downloadUrl;
+        link.download = `${safeInvoiceNumber}.pdf`;
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        window.setTimeout(() => {
+          window.URL.revokeObjectURL(downloadUrl);
+        }, 1000);
+      } catch (err) {
+        console.error("Invoice download error:", err);
+
+        setInvoiceErrors((previous) => ({
+          ...previous,
+          [order._id]:
+            err instanceof Error
+              ? err.message
+              : "Something went wrong while downloading your invoice.",
+        }));
+      } finally {
+        setDownloadingOrderId(null);
+      }
+    },
+    [getToken]
+  );
 
   const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -627,6 +745,17 @@ export default function OrdersPage() {
 
               const StatusIcon = status.icon;
 
+              const hasInvoice = Boolean(
+                order.paymentStatus === "paid" &&
+                  order.invoiceNumber &&
+                  order.invoiceIssuedAt
+              );
+
+              const isDownloading =
+                downloadingOrderId === order._id;
+
+              const invoiceError = invoiceErrors[order._id];
+
               return (
                 <article
                   key={order._id}
@@ -758,6 +887,96 @@ export default function OrdersPage() {
                         </Link>
                       </div>
                     </div>
+
+                    {/* Invoice section: only paid orders */}
+                    {order.paymentStatus === "paid" && (
+                      <div className="mt-6 border-t border-[#e9eae4] pt-5">
+                        {hasInvoice ? (
+                          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex min-w-0 items-start gap-3">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#edf2e9] text-[#526d4e]">
+                                <Receipt size={18} />
+                              </div>
+
+                              <div className="min-w-0">
+                                <p className="text-[9px] font-semibold uppercase tracking-[0.13em] text-[#82927a]">
+                                  Invoice available
+                                </p>
+                                <p className="mt-1 break-all font-mono text-[11px] font-semibold text-[#304b38]">
+                                  {order.invoiceNumber}
+                                </p>
+                                <p className="mt-1 text-[10px] text-[#92978c]">
+                                  Issued on {dateFormat(order.invoiceIssuedAt!)}
+                                </p>
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadInvoice(order)}
+                              disabled={isDownloading}
+                              className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 border border-[#304b38] bg-[#304b38] px-5 text-[9px] font-semibold uppercase tracking-[0.12em] text-white transition hover:bg-[#405d46] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                            >
+                              {isDownloading ? (
+                                <>
+                                  <Loader2
+                                    size={14}
+                                    className="animate-spin"
+                                  />
+                                  Preparing PDF...
+                                </>
+                              ) : (
+                                <>
+                                  <Download size={14} />
+                                  Download invoice
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex flex-col gap-3 rounded-xl border border-[#e8e9df] bg-[#f7f7f2] p-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex items-start gap-3">
+                              <FileText
+                                size={18}
+                                className="mt-0.5 shrink-0 text-[#82927a]"
+                              />
+                              <div>
+                                <p className="text-[11px] font-semibold text-[#52694d]">
+                                  Invoice is being prepared
+                                </p>
+                                <p className="mt-1 text-[10px] leading-5 text-[#92978c]">
+                                  Your payment is confirmed. Invoice details
+                                  are not available yet.
+                                </p>
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={fetchOrders}
+                              disabled={loading}
+                              className="inline-flex h-9 shrink-0 items-center justify-center gap-2 border border-[#d9ded3] px-4 text-[9px] font-semibold uppercase tracking-[0.1em] text-[#62775c] transition hover:bg-[#edf0e8] disabled:opacity-50"
+                            >
+                              <RefreshCw size={12} />
+                              Refresh
+                            </button>
+                          </div>
+                        )}
+
+                        {invoiceError && (
+                          <div
+                            role="alert"
+                            className="mt-3 flex items-start gap-2 rounded-lg border border-[#eadbd4] bg-[#fbf1ed] p-3 text-[10px] leading-5 text-[#956f65]"
+                          >
+                            <XCircle
+                              size={14}
+                              className="mt-0.5 shrink-0"
+                            />
+                            <span>{invoiceError}</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </article>
               );

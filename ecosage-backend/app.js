@@ -9,6 +9,10 @@ const connectToDatabase = require("./config/db");
 
 const app = express();
 
+// ==========================================
+// MIDDLEWARE
+// ==========================================
+
 app.use(
   cors({
     origin: process.env.FRONTEND_URL,
@@ -26,6 +30,7 @@ app.use(async (req, res, next) => {
     next();
   } catch (error) {
     console.error("Database connection failed:", error.message);
+
     res.status(500).json({
       success: false,
       message: "Database connection failed.",
@@ -33,15 +38,22 @@ app.use(async (req, res, next) => {
   }
 });
 
-// Import routes
+// ==========================================
+// ROUTES
+// ==========================================
+
 const customerRoutes = require("./routes/customer");
 const paymentRoutes = require("./routes/payment");
 const orderRoutes = require("./routes/orders");
+const invoiceRoutes = require("./routes/invoices");
 const wishlistRoutes = require("./routes/wishlist");
 const reviewRoutes = require("./routes/reviews");
 const ecoImpactRoutes = require("./routes/ecoImpact");
 
-// Root endpoint
+// ==========================================
+// ROOT ENDPOINT
+// ==========================================
+
 app.get("/", (req, res) => {
   res.json({
     success: true,
@@ -49,7 +61,10 @@ app.get("/", (req, res) => {
   });
 });
 
-// Health endpoint
+// ==========================================
+// HEALTH ENDPOINT
+// ==========================================
+
 app.get("/api/health", (req, res) => {
   res.json({
     success: true,
@@ -60,15 +75,29 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// API routes
+// ==========================================
+// API ROUTE REGISTRATION
+// ==========================================
+
 app.use("/api/customer", customerRoutes);
+
 app.use("/api/payment", paymentRoutes);
+
 app.use("/api/orders", orderRoutes);
+
+// Customer invoice endpoints
+app.use("/api/invoices", invoiceRoutes);
+
 app.use("/api/wishlist", wishlistRoutes);
+
 app.use("/api/reviews", reviewRoutes);
+
 app.use("/api/eco-impact", ecoImpactRoutes);
 
-// Handle unknown API routes
+// ==========================================
+// UNKNOWN API ROUTES
+// ==========================================
+
 app.use("/api", (req, res) => {
   res.status(404).json({
     success: false,
@@ -76,7 +105,10 @@ app.use("/api", (req, res) => {
   });
 });
 
-// Global error handler
+// ==========================================
+// GLOBAL ERROR HANDLER
+// ==========================================
+
 app.use((err, req, res, next) => {
   console.error("API ERROR:", err.message);
 
@@ -86,7 +118,10 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Local development server
+// ==========================================
+// LOCAL DEVELOPMENT SERVER
+// ==========================================
+
 if (require.main === module) {
   const PORT = process.env.PORT || 5000;
 
@@ -95,5 +130,8 @@ if (require.main === module) {
   });
 }
 
-// Vercel serverless deployment
+// ==========================================
+// VERCEL SERVERLESS DEPLOYMENT
+// ==========================================
+
 module.exports = app;

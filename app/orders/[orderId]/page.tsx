@@ -13,6 +13,8 @@ import {
   CheckCircle2,
   Clock3,
   CreditCard,
+  Download,
+  FileText,
   MapPin,
   Package,
   PackageCheck,
@@ -50,6 +52,11 @@ type Order = {
   _id: string;
   razorpayOrderId: string;
   razorpayPaymentId?: string | null;
+
+  // Invoice information
+  invoiceNumber?: string | null;
+  invoiceIssuedAt?: string | null;
+
   items: OrderItem[];
   address: OrderAddress;
   subtotal: number;
@@ -191,6 +198,10 @@ export default function OrderDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // Invoice download state
+  const [downloadingInvoice, setDownloadingInvoice] = useState(false);
+  const [invoiceError, setInvoiceError] = useState("");
+
   const fetchOrder = useCallback(async () => {
     if (!isLoaded) return;
 
@@ -240,6 +251,7 @@ export default function OrderDetailsPage() {
       }
 
       setOrder(data.order);
+      setInvoiceError("");
     } catch (err) {
       setError(
         err instanceof Error
@@ -254,6 +266,88 @@ export default function OrderDetailsPage() {
   useEffect(() => {
     fetchOrder();
   }, [fetchOrder]);
+
+  // Download the invoice PDF from the authenticated backend route.
+  const handleDownloadInvoice = useCallback(async () => {
+    if (!order) return;
+
+    if (order.paymentStatus !== "paid") {
+      setInvoiceError("An invoice is available only after successful payment.");
+      return;
+    }
+
+    if (!order.invoiceNumber || !order.invoiceIssuedAt) {
+      setInvoiceError(
+        "Invoice details have not been issued for this order yet. Please refresh the order."
+      );
+      return;
+    }
+
+    try {
+      setDownloadingInvoice(true);
+      setInvoiceError("");
+
+      const token = await getToken();
+
+      if (!token) {
+        throw new Error("Your session has expired. Please sign in again.");
+      }
+
+      const response = await fetch(
+        `${API_URL}/api/invoices/${encodeURIComponent(order._id)}/pdf`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          cache: "no-store",
+        }
+      );
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({
+          message: "Unable to generate your invoice.",
+        }));
+
+        throw new Error(
+          data.message || "Unable to download your invoice. Please try again."
+        );
+      }
+
+      const pdfBlob = await response.blob();
+
+      if (!pdfBlob.size) {
+        throw new Error("The invoice PDF appears to be empty. Please try again.");
+      }
+
+      const downloadUrl = window.URL.createObjectURL(pdfBlob);
+      const link = document.createElement("a");
+
+      const safeInvoiceNumber = order.invoiceNumber.replace(
+        /[^a-zA-Z0-9-_]/g,
+        "-"
+      );
+
+      link.href = downloadUrl;
+      link.download = `${safeInvoiceNumber}.pdf`;
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.setTimeout(() => {
+        window.URL.revokeObjectURL(downloadUrl);
+      }, 1000);
+    } catch (err) {
+      setInvoiceError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong while downloading your invoice."
+      );
+    } finally {
+      setDownloadingInvoice(false);
+    }
+  }, [getToken, order]);
 
   const handleBack = () => {
     router.push("/orders");
@@ -325,6 +419,9 @@ export default function OrderDetailsPage() {
 
   const isCancelled = order.orderStatus === "cancelled";
   const isPaid = order.paymentStatus === "paid";
+  const hasInvoice = Boolean(
+    isPaid && order.invoiceNumber && order.invoiceIssuedAt
+  );
 
   return (
     <main className="min-h-screen bg-[#faf9f6] pb-20 pt-28 text-[#263a2d]">
@@ -802,6 +899,98 @@ export default function OrderDetailsPage() {
                 </p>
               </div>
             </section>
+
+            {/* Invoice download */}
+            {isPaid && (
+              <section className="overflow-hidden rounded-3xl border border-[#e3e8dd] bg-white p-6 sm:p-7">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#edf2e9] text-[#496649]">
+                    <FileText className="h-5 w-5" />
+                  </div>
+
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#84947c]">
+                      Your document
+                    </p>
+                    <h3 className="mt-1 text-lg font-semibold tracking-tight text-[#294633]">
+                      Order invoice
+                    </h3>
+                    <p className="mt-1 text-xs leading-5 text-[#85877d]">
+                      Your payment receipt and purchase summary in PDF format.
+                    </p>
+                  </div>
+                </div>
+
+                {hasInvoice ? (
+                  <>
+                    <div className="mt-5 rounded-xl border border-[#eeece5] bg-[#fdfdfb] p-4">
+                      <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#929387]">
+                        Invoice number
+                      </p>
+                      <p className="mt-1 break-all font-mono text-sm font-semibold text-[#294633]">
+                        {order.invoiceNumber}
+                      </p>
+
+                      <div className="mt-3 border-t border-[#eeece5] pt-3">
+                        <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#929387]">
+                          Invoice date
+                        </p>
+                        <p className="mt-1 text-sm font-medium text-[#526b50]">
+                          {formatDate(order.invoiceIssuedAt!)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleDownloadInvoice}
+                      disabled={downloadingInvoice}
+                      className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-[#294633] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#1d3527] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {downloadingInvoice ? (
+                        <>
+                          <RefreshCw className="h-4 w-4 animate-spin" />
+                          Preparing invoice...
+                        </>
+                      ) : (
+                        <>
+                          <Download className="h-4 w-4" />
+                          Download invoice PDF
+                        </>
+                      )}
+                    </button>
+                  </>
+                ) : (
+                  <div className="mt-5 rounded-xl bg-[#f7f3e9] p-4">
+                    <p className="text-xs leading-5 text-[#8b744b]">
+                      Your payment is confirmed, but invoice details have not
+                      been issued yet. Please refresh your order details.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={fetchOrder}
+                      className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-[#526b50] transition hover:text-[#294633]"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      Refresh order
+                    </button>
+                  </div>
+                )}
+
+                {invoiceError && (
+                  <div
+                    role="alert"
+                    className="mt-4 rounded-xl border border-[#efd8d3] bg-[#f8ece9] p-3 text-xs leading-5 text-[#a34d40]"
+                  >
+                    {invoiceError}
+                  </div>
+                )}
+
+                <p className="mt-4 text-center text-[10px] leading-5 text-[#99998e]">
+                  Keep your invoice for your purchase records.
+                </p>
+              </section>
+            )}
 
             <section className="rounded-3xl bg-[#294633] p-6 text-white sm:p-7">
               <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#c2d0bb]">
